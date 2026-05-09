@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>For Our Cutest Mumma</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tween.js/21.0.0/tween.umd.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Poppins:wght@300;600&display=swap" rel="stylesheet">
+
+    <style>
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+        }
+
+        body{
+            overflow:hidden;
+            background: radial-gradient(circle at center, #3b051c 0%, #000000 100%);
+            font-family:'Poppins',sans-serif;
+        }
+
+        canvas{
+            display:block;
+        }
+
+        #ui-layer{
+            position:absolute;
+            top:0;
+            left:0;
+            width:100%;
+            height:100%;
+            pointer-events:none;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            justify-content:space-between;
+            z-index:10;
+        }
+
+        .header{
+            margin-top:40px;
+            text-align:center;
+            opacity:0;
+            transition:all 2s ease;
+            transform:translateY(-20px);
+        }
+
+        .header.visible{
+            opacity:1;
+            transform:translateY(0);
+        }
+
+        .header h1{
+            font-family:'Dancing Script',cursive;
+            font-size:4.5rem;
+            color:#ff85a2;
+            text-shadow:0 0 20px rgba(255,133,162,0.8);
+        }
+
+        .header p{
+            color:#fee440;
+            font-size:1.5rem;
+            font-weight:600;
+            margin-top:-10px;
+            text-shadow:0 0 10px rgba(254,228,64,0.5);
+        }
+
+        .instruction{
+            position:absolute;
+            top:65%;
+            color:white;
+            background:rgba(255,255,255,0.1);
+            padding:10px 20px;
+            border-radius:30px;
+            backdrop-filter:blur(5px);
+            animation:pulse 2s infinite;
+        }
+
+        @keyframes pulse{
+            0%{
+                transform:scale(1);
+                opacity:0.6;
+            }
+
+            50%{
+                transform:scale(1.05);
+                opacity:1;
+            }
+
+            100%{
+                transform:scale(1);
+                opacity:0.6;
+            }
+        }
+
+        .footer{
+            margin-bottom:20px;
+            text-align:center;
+            color:rgba(255,255,255,0.7);
+        }
+
+        .footer b{
+            font-family:'Dancing Script',cursive;
+            font-size:2.5rem;
+            color:#ff4d6d;
+        }
+
+        #heart-trigger{
+            position:absolute;
+            top:50%;
+            left:50%;
+            transform:translate(-50%,-50%);
+            width:250px;
+            height:250px;
+            cursor:pointer;
+            pointer-events:auto;
+            z-index:20;
+        }
+    </style>
+</head>
+
+<body>
+
+<div id="ui-layer">
+
+    <div class="header" id="mainHeader">
+        <h1>Happy Mother's Day</h1>
+        <p>Cutest Mumma, Love U! ❤️</p>
+    </div>
+
+    <div id="instruction" class="instruction">
+        Tap the heart for your surprise...
+    </div>
+
+    <div class="footer">
+        Made with all our love,<br>
+        <b>From Arav-Arnav</b>
+    </div>
+
+</div>
+
+<div id="heart-trigger" onclick="startSurprise()"></div>
+
+<script>
+
+let scene,
+    camera,
+    renderer,
+    mainHeart,
+    galleryGroup,
+    particles = [];
+
+let isOpened = false;
+
+const photos = [
+    'p1.jpeg',
+    'p2.jpeg',
+    'p3.jpeg',
+    'p4.jpeg',
+    'p5.jpeg',
+    'p6.jpeg'
+];
+
+function getHeartShape(){
+
+    const shape = new THREE.Shape();
+
+    shape.moveTo(25,25);
+
+    shape.bezierCurveTo(25,25,20,0,0,0);
+    shape.bezierCurveTo(-30,0,-30,35,-30,35);
+    shape.bezierCurveTo(-30,55,-10,77,25,95);
+    shape.bezierCurveTo(60,77,80,55,80,35);
+    shape.bezierCurveTo(80,35,80,0,50,0);
+    shape.bezierCurveTo(35,0,25,25,25,25);
+
+    return shape;
+}
+
+init();
+animate();
+
+function init(){
+
+    scene = new THREE.Scene();
+
+    camera = new THREE.PerspectiveCamera(
+        60,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        1000
+    );
+
+    camera.position.z = 10;
+
+    renderer = new THREE.WebGLRenderer({
+        antialias:true,
+        alpha:true
+    });
+
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio,2)
+    );
+
+    document.body.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff,1));
+
+    // MAIN HEART
+
+    const heartShape = getHeartShape();
+
+    const extrudeSettings = {
+        depth:8,
+        bevelEnabled:true,
+        bevelSegments:2,
+        steps:2,
+        bevelSize:2,
+        bevelThickness:2
+    };
+
+    const geometry = new THREE.ExtrudeGeometry(
+        heartShape,
+        extrudeSettings
+    );
+
+    geometry.center();
+
+    const material = new THREE.MeshPhongMaterial({
+        color:0xff0040,
+        shininess:100
+    });
+
+    mainHeart = new THREE.Mesh(geometry,material);
+
+    mainHeart.scale.set(0.04,0.04,0.04);
+
+    mainHeart.rotation.z = Math.PI;
+
+    scene.add(mainHeart);
+
+    // FLOATING HEARTS
+
+    const bgHeartGeo = new THREE.ShapeGeometry(heartShape);
+
+    for(let i=0;i<300;i++){
+
+        const mat = new THREE.MeshBasicMaterial({
+            color:[
+                0xff85a2,
+                0xff4d6d,
+                0xffffff
+            ][Math.floor(Math.random()*3)],
+            transparent:true,
+            opacity:Math.random()*0.4 + 0.1,
+            side:THREE.DoubleSide
+        });
+
+        const p = new THREE.Mesh(bgHeartGeo,mat);
+
+        p.position.set(
+            (Math.random()-0.5)*40,
+            (Math.random()-0.5)*40,
+            (Math.random()-0.5)*20
+        );
+
+        p.rotation.z = Math.PI;
+
+        const s = Math.random()*0.005 + 0.002;
+
+        p.scale.set(s,s,s);
+
+        scene.add(p);
+
+        particles.push(p);
+    }
+
+    // PHOTO GALLERY
+
+    galleryGroup = new THREE.Group();
+
+    const loader = new THREE.TextureLoader();
+
+    photos.forEach((url,i)=>{
+
+        const cardGroup = new THREE.Group();
+
+        const tex = loader.load(url);
+
+        // IMAGE CARD
+        const cardMat = new THREE.MeshBasicMaterial({
+            map:tex,
+            transparent:true,
+            opacity:0,
+            side:THREE.FrontSide
+        });
+
+        const card = new THREE.Mesh(
+            new THREE.PlaneGeometry(3.5,5),
+            cardMat
+        );
+
+        // FRAME
+        const frame = new THREE.Mesh(
+            new THREE.PlaneGeometry(3.7,5.2),
+            new THREE.MeshBasicMaterial({
+                color:0xffffff,
+                transparent:true,
+                opacity:0,
+                side:THREE.DoubleSide
+            })
+        );
+
+        frame.position.z = -0.01;
+
+        cardGroup.add(frame);
+        cardGroup.add(card);
+
+        const angle = (i / photos.length) * Math.PI * 2;
+
+        cardGroup.position.set(
+            Math.cos(angle) * 7,
+            (Math.random()-0.5)*2,
+            Math.sin(angle) * 7
+        );
+
+        cardGroup.lookAt(camera.position);
+
+        galleryGroup.add(cardGroup);
+    });
+
+    scene.add(galleryGroup);
+}
+
+function startSurprise(){
+
+    if(isOpened) return;
+
+    isOpened = true;
+
+    document.getElementById('instruction').style.display = 'none';
+
+    document.getElementById('mainHeader')
+        .classList.add('visible');
+
+    new TWEEN.Tween(mainHeart.scale)
+        .to({
+            x:0,
+            y:0,
+            z:0
+        },1000)
+        .easing(TWEEN.Easing.Back.In)
+        .start();
+
+    galleryGroup.children.forEach((group,i)=>{
+
+        group.children.forEach(m=>{
+
+            new TWEEN.Tween(m.material)
+                .to({opacity:1},2000)
+                .delay(500 + i*200)
+                .start();
+
+        });
+
+    });
+
+    new TWEEN.Tween(camera.position)
+        .to({z:15},3000)
+        .start();
+}
+
+function animate(time){
+
+    requestAnimationFrame(animate);
+
+    TWEEN.update(time);
+
+    if(!isOpened){
+
+        mainHeart.rotation.y += 0.03;
+
+        mainHeart.position.y =
+            Math.sin(time * 0.003) * 0.3;
+
+    }
+    else{
+
+        galleryGroup.rotation.y += 0.003;
+
+        galleryGroup.children.forEach((c,i)=>{
+
+            c.position.y +=
+                Math.sin(time * 0.001 + i) * 0.005;
+
+            // KEEP IMAGE ALWAYS FACING CAMERA
+            c.lookAt(camera.position);
+
+        });
+    }
+
+    particles.forEach(p=>{
+
+        p.position.y += 0.01;
+
+        if(p.position.y > 15)
+            p.position.y = -15;
+    });
+
+    renderer.render(scene,camera);
+}
+
+window.addEventListener('resize',()=>{
+
+    camera.aspect =
+        window.innerWidth / window.innerHeight;
+
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
+});
+
+</script>
+
+</body>
+</html>
